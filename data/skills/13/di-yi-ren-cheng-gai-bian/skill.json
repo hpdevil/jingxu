@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "di-yi-ren-cheng-gai-bian",
+  "name": "第一人称改编",
+  "version": "1.0.2",
+  "entry": "SKILL.md",
+  "capabilities": [
+    "read",
+    "write"
+  ],
+  "distribution": "cloud"
+}

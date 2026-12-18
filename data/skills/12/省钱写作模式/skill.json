@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "sheng-qian-xie-zuo-mo-shi",
+  "name": "省钱写作模式",
+  "version": "1.0.0",
+  "entry": "SKILL.md",
+  "distribution": "cloud",
+  "capabilities": [
+    "read",
+    "write"
+  ]
+}

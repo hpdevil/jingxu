@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>任务日志</title>
+  <link rel="stylesheet" href="../../../plugin-sdk.css">
+  <style>
+    body { margin: 0; padding: 0; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+    .toolbar { display:flex; gap:8px; align-items:center; padding:10px 14px; border-bottom:1px solid var(--border-color); flex-shrink:0; flex-wrap:wrap; }
+    .toolbar h3 { margin:0; font-size:16px; }
+    .toolbar .spacer { flex:1; }
+    .toolbar button, .toolbar select, .toolbar input { padding:6px 10px; font-size:12px; }
+    .filter-bar { display:flex; gap:8px; align-items:center; padding:8px 14px; border-bottom:1px solid var(--border-color); flex-shrink:0; flex-wrap:wrap; }
+    .filter-bar .label { font-size:12px; color:var(--text-muted); }
+    .table-wrap { flex:1; overflow:auto; }
+    table { width:100%; border-collapse: collapse; font-size:12px; }
+    th, td { border-bottom:1px solid var(--border-color); padding:8px 6px; vertical-align: top; text-align:left; }
+    th { position: sticky; top: 0; background: var(--bg-surface, #fff); z-index: 1; }
+    tr:hover td { background: rgba(255,255,255,0.02); }
+    .status-running { color:#FFD600; }
+    .status-processing { color:#42A5F5; }
+    .status-queued { color:#B39DDB; }
+    .status-success { color:#4CAF50; }
+    .status-download_failed { color:#42A5F5; }
+    .status-failed { color:#FF5252; }
+    .status-manual_success { color:#4CAF50; }
+    .status-manual_failed { color:#FF5252; }
+    .muted { color: var(--text-muted); }
+    .actions { display:flex; gap:6px; flex-wrap:wrap; }
+    .actions button { padding:4px 10px; font-size:12px; }
+    .detail { white-space: pre-wrap; word-break: break-word; max-width: 360px; }
+    .detail-btn { background:#0d7377; color:#fff; border:1px solid rgba(255,255,255,.12); }
+    .detail-btn:hover { background:#13858a; }
+    .actions .detail-btn { padding:4px 10px; font-size:12px; }
+    .small { font-size: 11px; color: var(--text-muted); }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <h3>任务日志</h3>
+    <span class="spacer"></span>
+    <button id="refreshBtn" type="button">刷新</button>
+    <button id="redownloadBtn" type="button">重试下载选中</button>
+  </div>
+  <div class="filter-bar">
+    <span class="label">状态</span>
+    <select id="statusFilter">
+      <option value="">全部</option>
+      <option value="running">running</option>
+      <option value="queued">queued</option>
+      <option value="processing">processing</option>
+      <option value="generating">generating</option>
+      <option value="success">success</option>
+      <option value="download_failed">download_failed</option>
+      <option value="failed">failed</option>
+      <option value="manual_success">manual_success</option>
+      <option value="manual_failed">manual_failed</option>
+    </select>
+    <span class="label">模型</span>
+    <select id="modelFilter"></select>
+    <span class="label">每页</span>
+    <select id="pageSize">
+      <option value="20">20</option>
+      <option value="50" selected>50</option>
+      <option value="100">100</option>
+      <option value="200">200</option>
+    </select>
+    <button id="prevPageBtn" type="button">上一页</button>
+    <button id="nextPageBtn" type="button">下一页</button>
+    <span class="small" id="pageInfo">第 1 页</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:40px;"><input id="checkAll" type="checkbox"></th>
+          <th style="width:60px;">ID</th>
+          <th>状态</th>
+          <th>模型</th>
+          <th>模式</th>
+          <th>创建时间</th>
+          <th>完成时间</th>
+          <th>任务详情</th>
+          <th>视频链接</th>
+          <th>本地文件</th>
+          <th>错误/分类</th>
+          <th>操作</th>
+        </tr>
+      </thead>
+      <tbody id="logBody"></tbody>
+    </table>
+  </div>
+  <div id="previewModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:9999;align-items:center;justify-content:center;padding:20px;">
+    <div style="width:min(860px,100%);background:#151826;border:1px solid rgba(255,255,255,.12);border-radius:10px;box-shadow:0 16px 40px rgba(0,0,0,.45);overflow:hidden;">
+      <div style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.12);background:#1b2030;">
+        <strong style="color:#f3f5ff;">视频预览</strong>
+        <span class="small" id="previewModalTitle" style="color:#b9c0d4;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
+        <span style="flex:1"></span>
+        <a id="previewOpenLink" href="#" target="_blank" style="font-size:12px;color:#7dd3fc;">新窗口打开</a>
+        <button id="previewCloseBtn" type="button" style="background:#2a2f40;color:#f3f5ff;border:1px solid rgba(255,255,255,.12);">关闭</button>
+      </div>
+      <div style="padding:12px;background:#0e1018;text-align:center;">
+        <video id="previewVideo" controls playsinline style="max-width:100%;max-height:70vh;border-radius:6px;background:#000;"></video>
+      </div>
+    </div>
+  </div>
+  <div id="detailModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:9999;align-items:center;justify-content:center;padding:20px;">
+    <div style="width:min(900px,100%);max-height:90vh;overflow:auto;background:#151826;color:#f3f5ff;border:1px solid rgba(255,255,255,.12);border-radius:10px;box-shadow:0 16px 40px rgba(0,0,0,.45);">
+      <div style="display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.12);background:#1b2030;">
+        <strong style="color:#f3f5ff;">任务详情</strong>
+        <span class="small" id="detailModalTitle" style="color:#b9c0d4;"></span>
+        <span style="flex:1"></span>
+        <button id="detailCloseBtn" type="button" style="background:#2a2f40;color:#f3f5ff;border:1px solid rgba(255,255,255,.12);">关闭</button>
+      </div>
+      <div id="detailModalBody" style="padding:16px;font-size:12px;line-height:1.7;white-space:pre-wrap;word-break:break-word;color:#dfe4ff;background:#151826;"></div>
+    </div>
+  </div>
+
+<script>
+  var PluginSDK = window.PluginSDK || {
+    _handlers: {},
+    sendAction: function (action, data) {
+      if (window.opener) window.opener.postMessage({ __typetale_plugin: true, type: 'plugin_action', action: action, data: data || {} }, '*')
+    },
+    onAction: function (action, cb) {
+      if (!this._handlers[action]) this._handlers[action] = []
+      this._handlers[action].push(cb)
+    }
+  }
+  window.addEventListener('message', function (evt) {
+    var d = evt.data
+    if (!d || d.__typetale_plugin !== true || d.type !== 'action') return
+    var cbs = PluginSDK._handlers[d.action]
+    if (cbs) cbs.forEach(function (cb) { try { cb(d.data) } catch (e) { console.error(e) } })
+  })
+
+  var logBody = document.getElementById('logBody')
+  var checkAll = document.getElementById('checkAll')
+  var refreshBtn = document.getElementById('refreshBtn')
+  var redownloadBtn = document.getElementById('redownloadBtn')
+  var statusFilter = document.getElementById('statusFilter')
+  var modelFilter = document.getElementById('modelFilter')
+  var pageSize = document.getElementById('pageSize')
+  var prevPageBtn = document.getElementById('prevPageBtn')
+  var nextPageBtn = document.getElementById('nextPageBtn')
+  var pageInfo = document.getElementById('pageInfo')
+  var selectedIds = new Set()
+  var currentPage = 0
+  var lastRows = []
+  var apiModels = []
+
+  function populateModelFilter(models, extraIds) {
+    if (models && models.length) apiModels = models
+    var current = modelFilter.value || ''
+    var seen = {}
+    var hasCurrent = false
+    modelFilter.innerHTML = ''
+    function addOption(id, label) {
+      if (!id || seen[id]) return
+      seen[id] = true
+      var opt = document.createElement('option')
+      opt.value = id
+      opt.textContent = label || id
+      if (current && id === current) {
+        opt.selected = true
+        hasCurrent = true
+      }
+      modelFilter.appendChild(opt)
+    }
+    ;(apiModels || []).forEach(function (item) {
+      var id = typeof item === 'string' ? item : (item.id || '')
+      var name = typeof item === 'string' ? item : (item.name || id)
+      addOption(id, name === id ? id : (name + ' · ' + id))
+    })
+    ;(extraIds || []).forEach(function (id) { addOption(id, id) })
+    if (modelFilter.options.length && !hasCurrent) {
+      modelFilter.selectedIndex = 0
+    }
+  }
+
+  function mergeLogModelNames(rows) {
+    var extras = []
+    ;(rows || []).forEach(function (row) {
+      var name = row.model_name || ''
+      if (name) extras.push(name)
+    })
+    return extras
+  }
+
+  function esc(text) {
+    var d = document.createElement('div')
+    d.textContent = text || ''
+    return d.innerHTML
+  }
+
+  function statusClass(status) {
+    return 'status-' + String(status || '').replace(/[^a-zA-Z0-9_\-]/g, '')
+  }
+
+  function renderRows(logs) {
+    lastRows = logs || []
+    logBody.innerHTML = ''
+    selectedIds.clear()
+    checkAll.checked = false
+    ;(logs || []).forEach(function (row) {
+      var tr = document.createElement('tr')
+      var detail = []
+      if (row.metadata) detail.push('metadata: ' + row.metadata)
+      if (row.error_type) detail.push('error_type: ' + row.error_type)
+      if (row.api_task_id) detail.push('api_task_id: ' + row.api_task_id)
+      tr.innerHTML =
+        '<td><input type="checkbox" class="row-check" data-id="' + row.id + '"></td>' +
+        '<td>' + esc(row.id) + '</td>' +
+        '<td class="' + statusClass(row.status) + '">' + esc(row.status_display || row.status || '') + '</td>' +
+        '<td>' + esc(row.model_name || '') + '</td>' +
+        '<td>' + esc(row.generation_mode || '') + '</td>' +
+        '<td>' + esc(row.created_at || '') + '</td>' +
+        '<td>' + esc(row.completed_at || '') + '</td>' +
+        '<td class="detail"><button type="button" class="detail-btn" data-id="' + row.id + '">查看详情</button><div class="small" style="margin-top:6px;">' + esc(detail.join('\n')) + '</div></td>' +
+        '<td>' + (row.video_url ? '<button type="button" class="preview-btn detail-btn" data-url="' + esc(row.video_url) + '" data-title="' + esc(row.model_name || '') + ' #' + row.id + '">预览</button> <a href="' + esc(row.video_url) + '" target="_blank" style="margin-left:4px;">打开</a>' : '<span class="muted">无</span>') + '</td>' +
+        '<td>' + esc(row.local_path || '') + '</td>' +
+        '<td class="detail">' + esc((row.error || '') + (row.error_type ? ('\n[' + row.error_type + ']') : '')) + '</td>' +
+        '<td class="actions">' +
+          '<button type="button" class="detail-btn" data-id="' + row.id + '">详情</button>' +
+          '<button type="button" class="download-one-btn" data-id="' + row.id + '">重试下载</button>' +
+          '<button type="button" class="copy-url-btn" data-url="' + esc(row.video_url || '') + '">复制链接</button>' +
+        '</td>'
+      logBody.appendChild(tr)
+    })
+    document.querySelectorAll('.row-check').forEach(function (el) {
+      el.addEventListener('change', function () {
+        var id = parseInt(this.getAttribute('data-id'), 10)
+        if (this.checked) selectedIds.add(id)
+        else selectedIds.delete(id)
+      })
+    })
+    document.querySelectorAll('.detail-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var id = parseInt(this.getAttribute('data-id'), 10)
+        var row = null
+        for (var i = 0; i < lastRows.length; i++) {
+          if (parseInt(lastRows[i].id, 10) === id) { row = lastRows[i]; break }
+        }
+        if (!row) return
+        var body = [
+          'ID: ' + row.id,
+          '状态: ' + (row.status_display || row.status || ''),
+          '模型: ' + (row.model_name || ''),
+          '模式: ' + (row.generation_mode || ''),
+          '创建时间: ' + (row.created_at || ''),
+          '完成时间: ' + (row.completed_at || ''),
+          'video_url: ' + (row.video_url || '无'),
+          'local_path: ' + (row.local_path || '无'),
+          'error_type: ' + (row.error_type || '无'),
+          'error: ' + (row.error || '无'),
+          'metadata: ' + (row.metadata || '无')
+        ].join('\n')
+        document.getElementById('detailModalTitle').textContent = row.model_name || ''
+        document.getElementById('detailModalBody').textContent = body
+        document.getElementById('detailModal').style.display = 'flex'
+      })
+    })
+    document.querySelectorAll('.download-one-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var id = parseInt(this.getAttribute('data-id'), 10)
+        PluginSDK.sendAction('download_videos', { task_ids: [id] })
+      })
+    })
+    document.querySelectorAll('.copy-url-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var url = this.getAttribute('data-url') || ''
+        if (url && navigator.clipboard) navigator.clipboard.writeText(url)
+      })
+    })
+    document.querySelectorAll('.preview-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        openPreview(this.getAttribute('data-url') || '', this.getAttribute('data-title') || '')
+      })
+    })
+  }
+
+  var previewModal = document.getElementById('previewModal')
+  var previewVideo = document.getElementById('previewVideo')
+  function openPreview(url, title) {
+    if (!url) return
+    document.getElementById('previewModalTitle').textContent = title || url
+    document.getElementById('previewOpenLink').href = url
+    previewVideo.src = url
+    previewModal.style.display = 'flex'
+    try { previewVideo.play() } catch (e) {}
+  }
+  function closePreview() {
+    try { previewVideo.pause() } catch (e) {}
+    previewVideo.removeAttribute('src')
+    try { previewVideo.load() } catch (e) {}
+    previewModal.style.display = 'none'
+  }
+  document.getElementById('previewCloseBtn').addEventListener('click', closePreview)
+  previewModal.addEventListener('click', function (e) { if (e.target === this) closePreview() })
+
+  function refresh() {
+    PluginSDK.sendAction('get_task_logs', {
+      limit: parseInt(pageSize.value, 10) || 50,
+      offset: currentPage * (parseInt(pageSize.value, 10) || 50),
+      status: statusFilter.value || '',
+      model: modelFilter.value || '',
+      require_url: false
+    })
+  }
+
+  document.getElementById('detailCloseBtn').addEventListener('click', function () {
+    document.getElementById('detailModal').style.display = 'none'
+  })
+  document.getElementById('detailModal').addEventListener('click', function (e) {
+    if (e.target === this) this.style.display = 'none'
+  })
+  refreshBtn.addEventListener('click', refresh)
+  redownloadBtn.addEventListener('click', function () {
+    PluginSDK.sendAction('download_videos', { task_ids: Array.from(selectedIds) })
+  })
+  statusFilter.addEventListener('change', function () { currentPage = 0; refresh() })
+  modelFilter.addEventListener('change', function () { currentPage = 0; refresh() })
+  pageSize.addEventListener('change', function () { currentPage = 0; refresh() })
+  prevPageBtn.addEventListener('click', function () { currentPage = Math.max(0, currentPage - 1); refresh() })
+  nextPageBtn.addEventListener('click', function () { currentPage += 1; refresh() })
+  checkAll.addEventListener('change', function () {
+    var checked = this.checked
+    document.querySelectorAll('.row-check').forEach(function (el) {
+      el.checked = checked
+      var id = parseInt(el.getAttribute('data-id'), 10)
+      if (checked) selectedIds.add(id)
+      else selectedIds.delete(id)
+    })
+  })
+
+  PluginSDK.onAction('get_task_logs', function (data) {
+    if (!data || !data.ok) return
+    var rows = data.logs || []
+    renderRows(rows)
+    populateModelFilter(null, mergeLogModelNames(rows))
+    pageInfo.textContent = '第 ' + (currentPage + 1) + ' 页 / 当前 ' + rows.length + ' 条'
+  })
+  PluginSDK.onAction('get_models', function (data) {
+    if (!data || !data.ok) return
+    populateModelFilter(data.models || [], mergeLogModelNames(lastRows))
+    currentPage = 0
+    refresh()
+  })
+  PluginSDK.onAction('download_videos', function (data) {
+    if (data && data.ok) refresh()
+  })
+
+  PluginSDK.sendAction('get_models', {})
+</script>
+</body>
+</html>

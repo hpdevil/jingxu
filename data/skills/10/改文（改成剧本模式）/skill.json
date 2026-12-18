@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "chang-pian-gai-wen",
+  "name": "改文（改成剧本模式）",
+  "version": "1.0.2",
+  "entry": "SKILL.md",
+  "distribution": "cloud",
+  "capabilities": [
+    "read",
+    "write"
+  ]
+}

@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>东哥漫剧专用</title>
+  <link rel="stylesheet" href="../../../plugin-sdk.css">
+  <style>
+    body {
+      padding: 0;
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg-input, #202331);
+      color: var(--text-primary, #fff);
+    }
+    .page {
+      padding: 14px 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-sizing: border-box;
+    }
+    .page-header {
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-color);
+    }
+    .page-header h3 {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.2;
+      color: var(--text-primary, #fff);
+    }
+    .section {
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 12px;
+      background: var(--bg-surface, rgba(255,255,255,0.035));
+    }
+    .section-title {
+      margin: 0 0 10px 0;
+      font-size: 13px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    .option-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .form-row {
+      margin: 0;
+      min-width: 0;
+    }
+    .form-label {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 12px;
+      color: var(--text-primary);
+    }
+    .form-control input,
+    .form-control select {
+      width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+    }
+    .model-select-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .model-select-row select {
+      flex: 1;
+      width: auto;
+      min-width: 0;
+    }
+    .refresh-icon-btn {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      background: var(--bg-surface, rgba(255,255,255,0.04));
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+    .refresh-icon-btn:hover:not(:disabled) {
+      color: var(--text-primary);
+      border-color: var(--text-muted);
+    }
+    .refresh-icon-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .refresh-icon-btn svg {
+      width: 16px;
+      height: 16px;
+      display: block;
+    }
+    .refresh-icon-btn.loading svg {
+      animation: model-refresh-spin 0.8s linear infinite;
+    }
+    @keyframes model-refresh-spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .model-picker {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+    }
+    .model-trigger {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 10px;
+      font-size: 13px;
+      line-height: 1.4;
+      text-align: left;
+      box-sizing: border-box;
+      background: var(--bg-input, #202331);
+      color: var(--text-primary, #fff);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .model-trigger:hover {
+      border-color: var(--text-muted);
+    }
+    .model-trigger-text {
+      flex: 1;
+      min-width: 0;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      word-break: break-all;
+      line-height: 1.45;
+      text-align: left;
+    }
+    .model-trigger-caret {
+      flex-shrink: 0;
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+    .model-select-hidden {
+      display: none;
+    }
+    .model-panel {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: calc(100% + 6px);
+      top: auto;
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      max-height: 72vh;
+      background: #1b2030;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+    }
+    .model-panel[hidden] {
+      display: none;
+    }
+    .model-panel-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .model-panel-head input {
+      flex: 1;
+      min-width: 0;
+      padding: 6px 8px;
+      font-size: 12px;
+      box-sizing: border-box;
+    }
+    .model-fav-filter {
+      flex-shrink: 0;
+      padding: 5px 8px;
+      font-size: 11px;
+      line-height: 1.2;
+      color: #fbbf24;
+      background: rgba(251, 191, 36, 0.12);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      border-radius: 6px;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .model-fav-filter:hover {
+      background: rgba(251, 191, 36, 0.22);
+    }
+    .model-fav-filter.on {
+      color: #16181f;
+      background: #fbbf24;
+      border-color: #fbbf24;
+    }
+    .model-list {
+      overflow: auto;
+      max-height: calc(72vh - 60px);
+    }
+    .model-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 8px 4px 10px;
+      cursor: pointer;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    }
+    .model-row:hover {
+      background: rgba(255, 255, 255, 0.05);
+    }
+    .model-row.active {
+      background: rgba(73, 150, 255, 0.16);
+    }
+    .model-row-name {
+      flex: 1;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--text-primary, #fff);
+    }
+    .model-row-price {
+      flex-shrink: 0;
+      font-size: 11px;
+      color: #7dd3fc;
+      white-space: nowrap;
+    }
+    .model-star {
+      flex-shrink: 0;
+      width: 24px;
+      height: 24px;
+      padding: 0;
+      border: none;
+      background: none;
+      color: var(--text-muted, #8b93a7);
+      font-size: 15px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .model-star:hover {
+      color: #fbbf24;
+    }
+    .model-star.on {
+      color: #fbbf24;
+    }
+    .model-panel-tip {
+      padding: 6px 8px;
+      font-size: 11px;
+      color: var(--text-muted);
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .model-info {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 5px;
+      line-height: 1.5;
+    }
+    .model-info.error {
+      color: #ff8a80;
+    }
+    .model-info.ok {
+      color: #63d889;
+    }
+    .audio-warning {
+      margin-top: 6px;
+      font-size: 11px;
+      line-height: 1.45;
+      color: #fbbf24;
+    }
+    .audio-warning[hidden] {
+      display: none;
+    }
+    .api-key-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .api-key-wrapper input {
+      flex: 1;
+      padding-right: 48px;
+    }
+    .toggle-eye {
+      position: absolute;
+      right: 8px;
+      border: none;
+      background: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .toggle-eye:hover {
+      color: var(--text-primary);
+    }
+    .note {
+      padding: 10px 11px;
+      border: 1px solid rgba(73, 150, 255, 0.45);
+      border-radius: 7px;
+      background: rgba(45, 105, 200, 0.18);
+      color: #77b7ff;
+      font-size: 12px;
+      line-height: 1.55;
+    }
+    .quick-links {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .quick-links button {
+      padding: 8px 12px;
+      font-size: 12px;
+    }
+    .update-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 6px;
+      flex-wrap: wrap;
+    }
+    .update-row button {
+      padding: 4px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .update-row button:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+    .update-row span {
+      font-size: 12px;
+      line-height: 1.4;
+    }
+    @media (max-width: 360px) {
+      .option-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+  <div class="page-header">
+    <h3>东哥漫剧专用</h3>
+    <div class="model-info" id="versionInfo">接口 https://dgmanju.cc/v1 · 版本 1.0.0</div>
+    <div class="update-row">
+      <button id="checkUpdateBtn" type="button">检查更新</button>
+      <button id="applyUpdateBtn" type="button" hidden>在线更新</button>
+      <span id="updateStatus"></span>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">基础参数</div>
+    <div class="grid">
+      <div class="form-row">
+        <label class="form-label">API Key</label>
+        <div class="form-control">
+          <div class="api-key-wrapper">
+            <input type="password" id="apiKeyInput" placeholder="粘贴 dgmanju.cc 后台创建的令牌">
+            <button class="toggle-eye" id="toggleEye" type="button">显示</button>
+          </div>
+        </div>
+      </div>
+      <div class="form-row">
+        <label class="form-label">下载超时(秒)</label>
+        <div class="form-control"><input type="number" id="timeoutInput" min="0" value="3600"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">视频参数</div>
+    <div class="grid">
+      <div class="form-row">
+        <label class="form-label">模型</label>
+        <div class="form-control">
+          <div class="model-select-row">
+            <div class="model-picker">
+              <button id="modelTrigger" type="button" class="model-trigger" aria-haspopup="listbox">
+                <span id="modelTriggerText" class="model-trigger-text">（填好 API Key 后自动加载）</span>
+                <span class="model-trigger-caret">▾</span>
+              </button>
+              <div id="modelPanel" class="model-panel" hidden>
+                <div class="model-panel-head">
+                  <input id="modelSearch" type="text" placeholder="搜模型名（如 sd2、kling）">
+                  <button id="modelFavFilter" class="model-fav-filter" type="button">★ 已收藏 0</button>
+                </div>
+                <div id="modelList" class="model-list" role="listbox"></div>
+                <div class="model-panel-tip">点右侧 ☆ 收藏，收藏的自动置顶；收藏会随参数一起保存</div>
+              </div>
+            </div>
+            <select id="modelSelect" class="model-select-hidden"></select>
+            <button id="refreshModelsBtn" type="button" class="refresh-icon-btn" title="刷新模型列表" aria-label="刷新模型列表">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+                <polyline points="21 3 21 9 15 9"/>
+              </svg>
+            </button>
+          </div>
+          <div class="model-info" id="modelInfo"></div>
+        </div>
+      </div>
+
+      <div class="option-grid">
+        <div class="form-row">
+          <label class="form-label">生成模式</label>
+          <div class="form-control">
+            <select id="modeSelect">
+              <option value="自动">自动</option>
+              <option value="参考图生视频">全能参考</option>
+              <option value="首尾帧生视频">首尾帧</option>
+              <option value="首帧生视频">首帧</option>
+              <option value="尾帧生视频">尾帧</option>
+              <option value="文生视频">文生视频</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <label class="form-label">音频</label>
+          <div class="form-control">
+            <select id="audioModeSelect">
+              <option value="with_audio" selected>有声</option>
+              <option value="silent">静音</option>
+            </select>
+            <div id="audioModeHint" class="audio-warning" hidden></div>
+          </div>
+        </div>
+        <div class="form-row">
+          <label class="form-label">分辨率</label>
+          <div class="form-control">
+            <select id="resolutionSelect">
+              <option value="480P">480P</option>
+              <option value="720P" selected>720P</option>
+              <option value="1080P">1080P</option>
+              <option value="4K">4K</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <label class="form-label">宽高比</label>
+          <div class="form-control">
+            <select id="ratioSelect">
+              <option value="16:9" selected>16:9</option>
+              <option value="9:16">9:16</option>
+              <option value="3:4">3:4</option>
+              <option value="4:3">4:3</option>
+              <option value="21:9">21:9</option>
+              <option value="1:1">1:1</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <label class="form-label">时长</label>
+          <div class="form-control">
+            <select id="durationSelect"></select>
+          </div>
+        </div>
+        <div class="form-row">
+          <label class="form-label">生成数量</label>
+          <div class="form-control"><input type="number" id="countInput" min="1" max="1" value="1" disabled></div>
+        </div>
+        <div class="form-row">
+          <label class="form-label">重试次数</label>
+          <div class="form-control"><input type="number" id="retryCountInput" min="0" max="3" value="0"></div>
+        </div>
+      </div>
+
+      <div class="note">模型下拉里每个名字后面跟的就是网站价目表原价，写法照站上：<b>¥数字/秒</b> 表示按秒计价、<b>¥数字/次</b> 表示每次固定价（个别按次模型后面还标了「（N秒）」的时长）。插件只搬数字，不换算、不乘时长，按秒/按次的口径对齐站上同池模型，最终扣费一律以 dgmanju.cc 账单为准。模型填好 API Key 后自动从网站获取；部分模型必须绑定参考图，插件会先传参考图再提交，不会偷偷降级成无图生成。</div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">快捷入口</div>
+    <div class="quick-links">
+      <button id="btnTaskLog" type="button">任务日志</button>
+      <button id="btnLiveLog" type="button">实时日志</button>
+    </div>
+    <div class="model-info" id="quickInfo"></div>
+  </div>
+</div>
+
+<script src="../../../plugin-sdk.js"></script>
+<script>
+  (function () {
+    var DEFAULT_BASE_URL = 'https://dgmanju.cc/v1'
+    var DEFAULT_MODEL = 'sd2.5-福利'
+
+    var apiKeyInput = document.getElementById('apiKeyInput')
+    var timeoutInput = document.getElementById('timeoutInput')
+    var modelSelect = document.getElementById('modelSelect')
+    var modelInfo = document.getElementById('modelInfo')
+    var refreshModelsBtn = document.getElementById('refreshModelsBtn')
+    var modeSelect = document.getElementById('modeSelect')
+    var audioModeSelect = document.getElementById('audioModeSelect')
+    var audioModeHint = document.getElementById('audioModeHint')
+    var resolutionSelect = document.getElementById('resolutionSelect')
+    var ratioSelect = document.getElementById('ratioSelect')
+    var durationSelect = document.getElementById('durationSelect')
+    var countInput = document.getElementById('countInput')
+    var retryCountInput = document.getElementById('retryCountInput')
+    var quickInfo = document.getElementById('quickInfo')
+    var versionInfo = document.getElementById('versionInfo')
+    var toggleEye = document.getElementById('toggleEye')
+    var modelTrigger = document.getElementById('modelTrigger')
+    var modelTriggerText = document.getElementById('modelTriggerText')
+    var modelPanel = document.getElementById('modelPanel')
+    var modelList = document.getElementById('modelList')
+    var modelSearch = document.getElementById('modelSearch')
+    var modelFavFilter = document.getElementById('modelFavFilter')
+
+    var savedBaseUrl = DEFAULT_BASE_URL
+    var savedModel = ''
+    var modelsLoading = false
+    var modelLoadTimer = null
+    var sdkOk = !!window.PluginSDK
+    var allModels = []
+    var favorites = []
+    var favOnly = false
+
+    function intValue(el, fallback) {
+      var n = parseInt(el && el.value, 10)
+      return isNaN(n) ? fallback : n
+    }
+
+    function setModelInfo(text, state) {
+      modelInfo.textContent = text || ''
+      modelInfo.className = 'model-info' + (state ? ' ' + state : '')
+    }
+
+    function setRefreshLoading(loading) {
+      modelsLoading = !!loading
+      refreshModelsBtn.disabled = modelsLoading
+      refreshModelsBtn.classList.toggle('loading', modelsLoading)
+    }
+
+    function send(action, data, timeoutMs) {
+      if (!sdkOk) return { then: function (cb) { cb({ ok: false, error: '请从字字动画里打开这个面板' }) } }
+      try {
+        return window.PluginSDK.sendAction(action, data || {}, { timeoutMs: timeoutMs || 30000 })
+      } catch (err) {
+        return { then: function (cb) { cb({ ok: false, error: String(err && err.message || err) }) } }
+      }
+    }
+
+    function currentParams() {
+      var duration = intValue(durationSelect, 5)
+      return {
+        api_key: (apiKeyInput.value || '').trim(),
+        api_base: savedBaseUrl,
+        base_url: savedBaseUrl,
+        model: modelSelect.value || savedModel || DEFAULT_MODEL,
+        generation_mode: modeSelect.value || '自动',
+        audio_mode: audioModeSelect.value || 'with_audio',
+        resolution: resolutionSelect.value || '720P',
+        size: ratioSelect.value || '16:9',
+        ratio: ratioSelect.value || '16:9',
+        duration: duration,
+        seconds: duration,
+        count: 1,
+        n: 1,
+        retry_count: intValue(retryCountInput, 0),
+        timeout: intValue(timeoutInput, 3600),
+        favorite_models: favorites.slice()
+      }
+    }
+
+    function saveAll() {
+      var params = currentParams()
+      var res = send('save_params', params, 5000)
+      if (res && typeof res.then === 'function') {
+        res.then(function () {}, function () {})
+      }
+    }
+
+    function fillDurations(list, preferred) {
+      durationSelect.innerHTML = ''
+      var values = (list && list.length) ? list : [5]
+      var wanted = String(preferred || values[0])
+      var matched = false
+      values.forEach(function (n) {
+        var opt = document.createElement('option')
+        opt.value = String(n)
+        opt.textContent = String(n) + '秒' + (values.length === 1 ? '（固定）' : '')
+        if (String(n) === wanted) { opt.selected = true; matched = true }
+        durationSelect.appendChild(opt)
+      })
+      if (!matched) durationSelect.value = String(values[0])
+      else durationSelect.value = wanted
+    }
+
+    // 按模型给的可选值重建下拉；只有一个值时标「固定」，避免选到不支持的值
+    function rebuildSelect(select, values) {
+      if (!select || !values || !values.length) return
+      var keep = String(select.value || '')
+      var list = values.map(function (v) { return String(v) })
+      select.innerHTML = ''
+      list.forEach(function (v) {
+        var opt = document.createElement('option')
+        opt.value = v
+        opt.textContent = v + (list.length === 1 ? '（固定）' : '')
+        if (v === keep) opt.selected = true
+        select.appendChild(opt)
+      })
+      select.value = list.indexOf(keep) >= 0 ? keep : list[0]
+    }
+
+    function updateModelInfo() {
+      var model = modelSelect.value || ''
+      if (!model) { setModelInfo(''); return }
+      var res = send('model_info', { model: model }, 20000)
+      if (res && typeof res.then === 'function') {
+        res.then(function (data) {
+          if (!data || !data.ok) { setModelInfo(model, 'ok'); return }
+          if (data.durations && data.durations.length) {
+            fillDurations(data.durations, durationSelect.value)
+          }
+          if (data.resolutions && data.resolutions.length) {
+            rebuildSelect(resolutionSelect, data.resolutions)
+          }
+          if (data.ratios && data.ratios.length) {
+            rebuildSelect(ratioSelect, data.ratios)
+          }
+          var parts = []
+          parts.push('时长 ' + (data.durations || []).join('/') + ' 秒')
+          var resList = data.resolutions || []
+          if (resList.length) {
+            parts.push('分辨率 ' + resList.join('/') + (resList.length === 1 ? '（固定）' : ''))
+          }
+          var ratioList = data.ratios || []
+          if (ratioList.length && ratioList.length < 6) {
+            parts.push('比例 ' + ratioList.join('/') + (ratioList.length === 1 ? '（固定）' : ''))
+          }
+          if (data.price_text) parts.push('价格 ' + data.price_text)
+          parts.push('参考图 ' + (data.images || 0) + ' 张')
+          parts.push('参考视频 ' + (data.videos || 0) + ' 个')
+          parts.push('参考音频 ' + (data.audios || 0) + ' 个')
+          setModelInfo(model + ' ｜ ' + parts.join(' · '), 'ok')
+          if ((data.durations || []).length === 1) {
+            modelInfo.textContent = modelInfo.textContent + ' ｜ 这个模型时长写死 ' + data.durations[0] + ' 秒，别的秒数不用选'
+          }
+          if (data.audio === 'silent') {
+            audioModeSelect.value = 'silent'
+            audioModeHint.hidden = false
+            audioModeHint.textContent = '这个模型不支持声音，已固定按静音提交。'
+          } else {
+            audioModeHint.hidden = true
+            audioModeHint.textContent = ''
+          }
+          saveAll()
+        }, function () { setModelInfo(model, 'ok') })
+      }
+    }
+
+    function modelMeta(id) {
+      for (var i = 0; i < allModels.length; i += 1) {
+        var item = allModels[i]
+        var mid = typeof item === 'string' ? item : (item && (item.id || item.name)) || ''
+        if (mid === id) return typeof item === 'string' ? { id: mid } : item
+      }
+      return null
+    }
+
+    function isFav(id) { return favorites.indexOf(id) >= 0 }
+
+    function updateTriggerText() {
+      var id = modelSelect.value || ''
+      if (!id) {
+        modelTriggerText.textContent = '（填好 API Key 后自动加载）'
+        return
+      }
+      var meta = modelMeta(id)
+      var price = meta && meta.price_display ? ' ' + meta.price_display : ''
+      modelTriggerText.textContent = (isFav(id) ? '★ ' : '') + id + price
+    }
+
+    function closePanel() { modelPanel.hidden = true }
+
+    // 面板挂到 body 上并用 fixed 定位：这样向上展开时不会被上方的区块/滚动容器挡住
+    function ensurePanelOnBody() {
+      try {
+        if (document.body && modelPanel.parentNode !== document.body) document.body.appendChild(modelPanel)
+      } catch (err) {}
+    }
+
+    function positionPanel() {
+      var viewW = window.innerWidth || 360
+      var viewH = window.innerHeight || 640
+      var rect
+      try { rect = modelTrigger.getBoundingClientRect() } catch (err) { rect = null }
+      modelPanel.style.position = 'fixed'
+      modelPanel.style.zIndex = '2147483000'
+      if (!rect || !rect.width) {
+        modelPanel.style.left = '8px'
+        modelPanel.style.right = '8px'
+        modelPanel.style.width = 'auto'
+        modelPanel.style.top = '60px'
+        modelPanel.style.bottom = 'auto'
+        modelPanel.style.maxHeight = '60vh'
+        modelList.style.maxHeight = 'calc(60vh - 52px)'
+        return
+      }
+      // 宽度：比模型框更宽，多余的宽度往左边长
+      var width = Math.min(Math.max(rect.width, 360), viewW - 16)
+      var left = Math.max(8, Math.round(rect.right - width))
+      if (left + width > viewW - 8) left = viewW - 8 - width
+      modelPanel.style.left = left + 'px'
+      modelPanel.style.right = 'auto'
+      modelPanel.style.width = width + 'px'
+      // 永远向上展开。高度不再跟着「模型框上方剩余空间」走（页面往下滚时会
+      // 被压得只剩几行）：保证至少 380px（约 14 行模型）。
+      //   - 上方空间够：面板底边贴在模型框上方，正常向上展开；
+      //   - 上方空间不够（滚动到上面去了）：面板顶边贴住窗口顶，往上顶满，
+      //     多出来的部分自然盖过模型框下方一点，列表始终有一整屏可选。
+      var roomUp = Math.floor(rect.top - 12)
+      var panelH = Math.max(380, Math.min(roomUp, viewH - 24))
+      var top = Math.max(8, Math.round(rect.top - 6 - panelH))
+      var bottom = Math.min(top + panelH, viewH - 8)
+      modelPanel.style.top = top + 'px'
+      modelPanel.style.bottom = 'auto'
+      modelPanel.style.maxHeight = 'none'
+      modelPanel.style.height = (bottom - top) + 'px'
+      modelList.style.maxHeight = Math.max(120, bottom - top - 52) + 'px'
+    }
+
+    function buildModelRow(item) {
+      var id = typeof item === 'string' ? item : (item && (item.id || item.name)) || ''
+      var price = typeof item === 'string' ? '' : ((item && item.price_display) || '')
+      var row = document.createElement('div')
+      row.className = 'model-row' + (id === modelSelect.value ? ' active' : '')
+      row.setAttribute('role', 'option')
+      var name = document.createElement('span')
+      name.className = 'model-row-name'
+      name.textContent = isFav(id) ? ('★ ' + id) : id
+      name.title = id
+      row.appendChild(name)
+      if (price) {
+        var priceEl = document.createElement('span')
+        priceEl.className = 'model-row-price'
+        priceEl.textContent = price
+        row.appendChild(priceEl)
+      }
+      var star = document.createElement('button')
+      star.type = 'button'
+      star.className = 'model-star' + (isFav(id) ? ' on' : '')
+      star.textContent = isFav(id) ? '★' : '☆'
+      star.title = isFav(id) ? '取消收藏' : '收藏（收藏后置顶）'
+      star.addEventListener('click', function (ev) {
+        ev.stopPropagation()
+        toggleFav(id)
+      })
+      row.addEventListener('click', function () {
+        selectModel(id)
+        closePanel()
+      })
+      row.appendChild(star)
+      return row
+    }
+
+    function renderModelList() {
+      var keyword = (modelSearch.value || '').trim().toLowerCase()
+      modelList.innerHTML = ''
+      modelFavFilter.textContent = (favOnly ? '★ 只看收藏 ' : '★ 已收藏 ') + favorites.length
+      modelFavFilter.classList.toggle('on', favOnly)
+      var visible = []
+      allModels.forEach(function (item) {
+        var id = typeof item === 'string' ? item : (item && (item.id || item.name)) || ''
+        if (!id) return
+        if (favOnly && !isFav(id)) return
+        if (keyword && id.toLowerCase().indexOf(keyword) < 0) return
+        visible.push(item)
+      })
+      if (!allModels.length) {
+        var emptyRow = document.createElement('div')
+        emptyRow.className = 'model-row'
+        emptyRow.style.cursor = 'default'
+        var emptyName = document.createElement('span')
+        emptyName.className = 'model-row-name'
+        emptyName.textContent = '填好 API Key 后自动加载模型'
+        emptyRow.appendChild(emptyName)
+        modelList.appendChild(emptyRow)
+        return
+      }
+      if (!visible.length) {
+        var noneRow = document.createElement('div')
+        noneRow.className = 'model-row'
+        noneRow.style.cursor = 'default'
+        var noneName = document.createElement('span')
+        noneName.className = 'model-row-name'
+        noneName.textContent = (favOnly && !favorites.length)
+          ? '还没有收藏的模型：点模型右侧的 ☆ 就能收藏，收藏后这里只显示收藏过的'
+          : '没有匹配的模型'
+        noneRow.appendChild(noneName)
+        modelList.appendChild(noneRow)
+        return
+      }
+      // 收藏的排到最上面（按收藏先后），其余保持网站给的顺序
+      var favRows = []
+      var restRows = []
+      visible.forEach(function (item) {
+        var id = typeof item === 'string' ? item : (item.id || item.name)
+        ;(isFav(id) ? favRows : restRows).push(item)
+      })
+      favRows.sort(function (a, b) {
+        var ida = typeof a === 'string' ? a : (a.id || a.name)
+        var idb = typeof b === 'string' ? b : (b.id || b.name)
+        return favorites.indexOf(ida) - favorites.indexOf(idb)
+      })
+      favRows.concat(restRows).forEach(function (item) { modelList.appendChild(buildModelRow(item)) })
+    }
+
+    function toggleFav(id) {
+      var index = favorites.indexOf(id)
+      if (index >= 0) favorites.splice(index, 1)
+      else favorites.push(id)
+      renderModelList()
+      updateTriggerText()
+      saveAll()
+      quickInfo.textContent = index >= 0
+        ? ('已取消收藏 ' + id)
+        : ('已收藏 ' + id + '，收藏的模型会置顶')
+    }
+
+    function selectModel(id) {
+      modelSelect.value = id
+      savedModel = id
+      updateTriggerText()
+      renderModelList()
+      updateModelInfo()
+      saveAll()
+    }
+
+    function openPanel() {
+      modelSearch.value = ''
+      renderModelList()
+      ensurePanelOnBody()
+      modelPanel.hidden = false
+      positionPanel()
+      try {
+        var act = modelList.querySelector('.model-row.active')
+        if (act) act.scrollIntoView({ block: 'center' })
+      } catch (err) {}
+      try { modelSearch.focus() } catch (err) {}
+    }
+
+    function populateModelSelect(list, preferred) {
+      var models = (list || []).slice()
+      allModels = models
+      modelSelect.innerHTML = ''
+      if (!models.length) {
+        var empty = document.createElement('option')
+        empty.value = ''
+        empty.textContent = '（填好 API Key 后自动加载）'
+        empty.disabled = true
+        empty.selected = true
+        modelSelect.appendChild(empty)
+        savedModel = ''
+        updateTriggerText()
+        renderModelList()
+        setModelInfo('请先填写 API Key，填完自动拉取模型列表', 'error')
+        return
+      }
+      var wanted = preferred || savedModel || DEFAULT_MODEL
+      var matched = false
+      models.forEach(function (item) {
+        var id = typeof item === 'string' ? item : (item && (item.id || item.name)) || ''
+        if (!id) return
+        var price = typeof item === 'string' ? '' : ((item && item.price_display) || '')
+        var opt = document.createElement('option')
+        opt.value = id
+        opt.textContent = price ? (id + ' ' + price) : id
+        if (id === wanted) { opt.selected = true; matched = true }
+        modelSelect.appendChild(opt)
+      })
+      if (!matched) {
+        modelSelect.value = models.some(function (m) {
+          return (typeof m === 'string' ? m : (m && (m.id || m.name))) === DEFAULT_MODEL
+        }) ? DEFAULT_MODEL : modelSelect.options[0].value
+      } else {
+        modelSelect.value = String(wanted)
+      }
+      savedModel = modelSelect.value || ''
+      updateTriggerText()
+      renderModelList()
+      updateModelInfo()
+    }
+
+    function handleModelsResult(data) {
+      clearTimeout(modelLoadTimer)
+      setRefreshLoading(false)
+      var models = (data && data.models) || []
+      if (!models.length) {
+        setModelInfo((data && data.error) ? data.error : '模型加载失败，稍后可点刷新重试', 'error')
+        quickInfo.textContent = (data && data.error) ? data.error : ''
+        if (!modelSelect.options.length || !modelSelect.value) {
+          modelSelect.innerHTML = ''
+          var empty = document.createElement('option')
+          empty.value = ''
+          empty.textContent = '（填好 API Key 后自动加载）'
+          empty.disabled = true
+          empty.selected = true
+          modelSelect.appendChild(empty)
+        }
+        return
+      }
+      populateModelSelect(models, modelSelect.value || savedModel)
+      if (data.error) {
+        setModelInfo('已加载 ' + models.length + ' 个模型。（' + data.error + '）', 'error')
+        quickInfo.textContent = data.error
+      } else {
+        setModelInfo('已从网站加载 ' + models.length + ' 个模型', 'ok')
+        quickInfo.textContent = '模型 ' + models.length + ' 个 · 接口 ' + savedBaseUrl
+      }
+      saveAll()
+    }
+
+    function loadModels(forceRefresh) {
+      var apiKey = (apiKeyInput.value || '').trim()
+      if (!apiKey) {
+        populateModelSelect([], '')
+        return
+      }
+      if (modelsLoading) return
+      setRefreshLoading(true)
+      setModelInfo('正在从 ' + savedBaseUrl + ' 获取模型…')
+      clearTimeout(modelLoadTimer)
+      modelLoadTimer = setTimeout(function () {
+        setRefreshLoading(false)
+        setModelInfo('模型加载超时，点右上角刷新再试一次', 'error')
+      }, 30000)
+      var res = send('get_models', {
+        api_key: apiKey,
+        api_base: savedBaseUrl,
+        base_url: savedBaseUrl,
+        model: modelSelect.value || savedModel || DEFAULT_MODEL,
+        force_refresh: !!forceRefresh
+      }, 35000)
+      if (res && typeof res.then === 'function') {
+        res.then(handleModelsResult, function (err) {
+          handleModelsResult({ ok: false, error: err && err.message ? err.message : String(err) })
+        })
+      }
+    }
+
+    function setSelectValue(select, value, fallback) {
+      var wanted = (value === null || value === undefined || value === '') ? fallback : String(value)
+      if (wanted === null || wanted === undefined) return
+      for (var i = 0; i < select.options.length; i += 1) {
+        if (select.options[i].value === wanted) { select.value = wanted; return }
+      }
+      if (fallback !== null && fallback !== undefined) select.value = String(fallback)
+    }
+
+    toggleEye.addEventListener('click', function () {
+      if (apiKeyInput.type === 'password') {
+        apiKeyInput.type = 'text'
+        toggleEye.textContent = '隐藏'
+      } else {
+        apiKeyInput.type = 'password'
+        toggleEye.textContent = '显示'
+      }
+    })
+
+    apiKeyInput.addEventListener('blur', function () {
+      saveAll()
+      if ((apiKeyInput.value || '').trim()) loadModels(false)
+    })
+    timeoutInput.addEventListener('change', saveAll)
+    modelSelect.addEventListener('change', function () { updateModelInfo(); saveAll() })
+    ;[modeSelect, audioModeSelect, resolutionSelect, ratioSelect, durationSelect, retryCountInput].forEach(function (el) {
+      el.addEventListener('change', saveAll)
+    })
+    refreshModelsBtn.addEventListener('click', function () { saveAll(); loadModels(true) })
+
+    modelTrigger.addEventListener('click', function (ev) {
+      ev.stopPropagation()
+      if (modelPanel.hidden) openPanel()
+      else closePanel()
+    })
+    modelPanel.addEventListener('click', function (ev) { ev.stopPropagation() })
+    modelSearch.addEventListener('input', renderModelList)
+    modelFavFilter.addEventListener('click', function (ev) {
+      ev.stopPropagation()
+      favOnly = !favOnly
+      renderModelList()
+    })
+    document.addEventListener('click', function () { closePanel() })
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape') closePanel()
+    })
+    window.addEventListener('resize', function () {
+      if (!modelPanel.hidden) positionPanel()
+    })
+    window.addEventListener('scroll', function () {
+      if (!modelPanel.hidden) positionPanel()
+    }, true)
+
+    document.getElementById('btnTaskLog').addEventListener('click', function () {
+      send('open_task_logs', {}, 20000)
+    })
+    document.getElementById('btnLiveLog').addEventListener('click', function () {
+      send('open_live_logs', {}, 20000)
+    })
+
+    function applyParams(params) {
+      params = params || {}
+      apiKeyInput.value = params.api_key || ''
+      savedBaseUrl = params.base_url || params.api_base || DEFAULT_BASE_URL
+      timeoutInput.value = (params.timeout === undefined || params.timeout === null) ? 3600 : params.timeout
+      retryCountInput.value = (params.retry_count === undefined || params.retry_count === null) ? 0 : params.retry_count
+      countInput.value = 1
+      setSelectValue(modeSelect, params.generation_mode, '自动')
+      setSelectValue(audioModeSelect, params.audio_mode, 'with_audio')
+      setSelectValue(resolutionSelect, params.resolution, '720P')
+      setSelectValue(ratioSelect, params.ratio, '16:9')
+      fillDurations([params.duration || 5], params.duration || 5)
+      favorites = Array.isArray(params.favorite_models)
+        ? params.favorite_models.map(function (x) { return String(x) }).filter(function (x) { return !!x })
+        : []
+      savedModel = params.model || DEFAULT_MODEL
+      if (params.models && params.models.length) {
+        populateModelSelect(params.models, savedModel)
+      } else {
+        populateModelSelect([], '')
+      }
+      versionInfo.textContent = '接口 ' + savedBaseUrl + ' · 版本 ' + (params.version || '1.0.0')
+      quickInfo.textContent = '价格以网站账单为准 · 打开任务日志可看每条任务的扣费与结果'
+      if ((apiKeyInput.value || '').trim()) loadModels(false)
+    }
+
+    // ---- 检查更新 / 在线更新 ----
+    var checkUpdateBtn = document.getElementById('checkUpdateBtn')
+    var applyUpdateBtn = document.getElementById('applyUpdateBtn')
+    var updateStatus = document.getElementById('updateStatus')
+    var updateReady = null
+    function setUpdateStatus(text, cls) {
+      updateStatus.textContent = text || ''
+      updateStatus.style.color = cls === 'ok' ? '#4ade80' : (cls === 'bad' ? '#f87171' : (cls === 'busy' ? '#60a5fa' : ''))
+    }
+    function runCheckUpdate(quiet) {
+      checkUpdateBtn.disabled = true
+      if (!quiet) setUpdateStatus('正在检查更新…')
+      send('check_update', {}, 30000).then(function (res) {
+        checkUpdateBtn.disabled = false
+        if (!res || !res.ok) {
+          if (!quiet) setUpdateStatus((res && res.error) ? res.error : '检查更新失败', 'bad')
+          return
+        }
+        updateReady = res
+        // 顺手把标题栏的版本号刷成后端报的真实版本
+        try { versionInfo.textContent = '接口 ' + savedBaseUrl + ' · 版本 ' + res.current } catch (err) {}
+        if (res.has_update) {
+          applyUpdateBtn.hidden = false
+          applyUpdateBtn.textContent = '在线更新到 v' + res.latest
+          setUpdateStatus('发现新版本 v' + res.latest + (res.notes ? '：' + res.notes : ''), 'ok')
+        } else {
+          applyUpdateBtn.hidden = true
+          if (!quiet) setUpdateStatus('已是最新版本 v' + res.current, 'ok')
+        }
+      }).catch(function (err) {
+        checkUpdateBtn.disabled = false
+        if (!quiet) setUpdateStatus('检查更新没响应：' + ((err && err.message) ? err.message : '请稍后再试'), 'bad')
+      })
+    }
+    function showRestartBanner(latest) {
+      try {
+        var old = document.getElementById('dgUpdateBanner')
+        if (old) old.remove()
+        var b = document.createElement('div')
+        b.id = 'dgUpdateBanner'
+        b.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99999;background:#16a34a;color:#fff;padding:14px 18px;font-size:15px;font-weight:bold;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.35)'
+        b.textContent = '✅ 插件已更新到 v' + latest + '！请完全退出并重新打开字字动画，新版本才会生效。'
+        document.body.appendChild(b)
+      } catch (err) {}
+    }
+    checkUpdateBtn.addEventListener('click', function () { runCheckUpdate(false) })
+    applyUpdateBtn.addEventListener('click', function () {
+      if (!updateReady || !updateReady.has_update) return
+      if (applyUpdateBtn.disabled) return
+      // 不要用 window.confirm / window.alert：字字动画内嵌浏览器里系统弹窗经常
+      // 不弹、直接返回 false，会导致"点了在线更新没反应"。全部改成面板内文字反馈。
+      applyUpdateBtn.disabled = true
+      applyUpdateBtn.textContent = '更新中…'
+      setUpdateStatus('正在下载并安装更新，请勿关闭面板…', 'busy')
+      var p
+      try { p = send('apply_update', {}, 300000) } catch (e) { p = null }
+      if (!p || typeof p.then !== 'function') {
+        applyUpdateBtn.disabled = false
+        applyUpdateBtn.textContent = '在线更新到 v' + updateReady.latest
+        setUpdateStatus('更新没启动，请重新打开面板再试', 'bad')
+        return
+      }
+      p.then(function (res) {
+        applyUpdateBtn.disabled = false
+        if (!res || !res.ok) {
+          applyUpdateBtn.textContent = '在线更新到 v' + (updateReady ? updateReady.latest : '')
+          setUpdateStatus('更新失败：' + ((res && res.error) ? res.error : '原因不明'), 'bad')
+          return
+        }
+        applyUpdateBtn.hidden = true
+        updateReady = null
+        setUpdateStatus('✅ 已更新到 v' + res.latest + '，请完全退出并重新打开字字动画。', 'ok')
+        showRestartBanner(res.latest)
+      }).catch(function (err) {
+        applyUpdateBtn.disabled = false
+        applyUpdateBtn.textContent = '在线更新到 v' + (updateReady ? updateReady.latest : '')
+        var msg = '更新没响应：' + ((err && err.message) ? err.message : '请稍后再试')
+        setUpdateStatus(msg, 'bad')
+      })
+    })
+    // 打开面板就向后端要一次真实版本号（宿主回传的 params 里没有 version，之前一直显示 1.0.0）
+    if (sdkOk) {
+      send('describe', {}, 15000).then(function (res) {
+        if (res && res.ok && res.version) {
+          versionInfo.textContent = '接口 ' + savedBaseUrl + ' · 版本 ' + res.version
+        }
+      })
+    }
+    // 打开面板时静默检查一次，有新版本就自动亮出「在线更新」按钮
+    if (sdkOk) setTimeout(function () { runCheckUpdate(true) }, 800)
+
+    if (sdkOk && typeof window.PluginSDK.onReady === 'function') {
+      window.PluginSDK.onReady(applyParams)
+    } else {
+      setModelInfo('请从字字动画里打开这个面板', 'error')
+    }
+  })()
+</script>
+</body>
+</html>

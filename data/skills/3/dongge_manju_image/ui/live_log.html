@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>实时日志</title>
+  <link rel="stylesheet" href="../../../plugin-sdk.css">
+  <style>
+    body { margin: 0; padding: 0; display:flex; flex-direction:column; height:100vh; overflow:hidden; }
+    .header { display:flex; align-items:center; gap:10px; padding:10px 14px; border-bottom:1px solid var(--border-color); flex-shrink:0; flex-wrap:wrap; }
+    .header h3 { margin:0; font-size:16px; }
+    .header .spacer { flex:1; }
+    .header .status { font-size:11px; color: var(--text-muted); }
+    .header label { font-size:11px; color: var(--text-muted); display:flex; align-items:center; gap:4px; }
+    .header button { padding:6px 10px; font-size:12px; }
+    .subbar { display:flex; gap:8px; align-items:center; padding:8px 14px; border-bottom:1px solid var(--border-color); flex-shrink:0; }
+    .subbar .hint { font-size:11px; color: var(--text-muted); }
+    .log-container { flex:1; overflow-y:auto; padding:10px 14px; font-family: Consolas, 'Courier New', monospace; font-size:12px; line-height:1.7; background: var(--bg-surface, transparent); }
+    .log-entry { white-space: pre-wrap; word-break: break-all; padding: 2px 0; }
+    .log-time { color: var(--text-muted); margin-right: 8px; }
+    .log-info { color: #b0bec5; }
+    .log-error { color: #ff5252; }
+    .log-warn { color: #ffca28; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h3>实时日志</h3>
+    <span class="spacer"></span>
+    <span class="status" id="status"></span>
+    <label><input type="checkbox" id="autoScroll" checked> 自动滚动</label>
+    <button id="clearBtn" type="button">清空</button>
+  </div>
+  <div class="subbar">
+    <span class="hint">本页展示当前插件运行时输出的最新日志，支持持续刷新。</span>
+    <span style="flex:1"></span>
+    <span class="hint">级别</span>
+    <select id="levelFilter" style="padding:4px 8px;font-size:12px;">
+      <option value="all">全部</option>
+      <option value="INFO" selected>INFO</option>
+      <option value="WARNING">WARNING</option>
+      <option value="ERROR">ERROR</option>
+    </select>
+  </div>
+  <div class="log-container" id="logContainer"></div>
+
+<script>
+  var PluginSDK = window.PluginSDK || {
+    _handlers: {},
+    sendAction: function (action, data) {
+      if (window.opener) window.opener.postMessage({ __typetale_plugin: true, type: 'plugin_action', action: action, data: data || {} }, '*')
+    },
+    onAction: function (action, cb) {
+      if (!this._handlers[action]) this._handlers[action] = []
+      this._handlers[action].push(cb)
+    }
+  }
+  window.addEventListener('message', function (evt) {
+    var d = evt.data
+    if (!d || d.__typetale_plugin !== true || d.type !== 'action') return
+    var cbs = PluginSDK._handlers[d.action]
+    if (cbs) cbs.forEach(function (cb) { try { cb(d.data) } catch (e) { console.error(e) } })
+  })
+
+  var logContainer = document.getElementById('logContainer')
+  var autoScroll = document.getElementById('autoScroll')
+  var levelFilter = document.getElementById('levelFilter')
+  var statusEl = document.getElementById('status')
+  var sinceIndex = 0
+  var totalCount = 0
+  var timer = null
+
+  document.getElementById('clearBtn').addEventListener('click', function () {
+    logContainer.innerHTML = ''
+    sinceIndex = 0
+    totalCount = 0
+    statusEl.textContent = ''
+  })
+
+  function esc(text) {
+    var d = document.createElement('div')
+    d.textContent = text || ''
+    return d.innerHTML
+  }
+
+  function classifyLine(line) {
+    var t = String(line || '')
+    if (/ERROR|failed|失败|超时|timeout/i.test(t)) return 'log-error'
+    if (/WARN|warning|警告/i.test(t)) return 'log-warn'
+    return 'log-info'
+  }
+
+  function levelMatches(levelClass) {
+    var filter = levelFilter.value
+    if (filter === 'all') return true
+    if (filter === 'INFO') return levelClass === 'log-info'
+    if (filter === 'WARNING') return levelClass === 'log-warn'
+    if (filter === 'ERROR') return levelClass === 'log-error'
+    return true
+  }
+
+  function poll() {
+    PluginSDK.sendAction('get_logs', { since_index: sinceIndex })
+  }
+
+  PluginSDK.onAction('get_logs', function (data) {
+    if (!data || !data.ok) {
+      statusEl.textContent = '错误: ' + (data && data.error ? data.error : '未知错误')
+      return
+    }
+    var logs = data.entries || []
+    if (!logs.length) {
+      if (totalCount === 0) statusEl.textContent = '等待日志…'
+      return
+    }
+    var frag = document.createDocumentFragment()
+    logs.forEach(function (entry) {
+      sinceIndex = Math.max(sinceIndex, entry.index || sinceIndex)
+      totalCount++
+      var levelClass = classifyLine(entry.msg)
+      if (!levelMatches(levelClass)) return
+      var div = document.createElement('div')
+      div.className = 'log-entry ' + levelClass
+      div.innerHTML = '<span class="log-time">' + esc(entry.time || '') + '</span>' + esc(entry.msg || '')
+      frag.appendChild(div)
+    })
+    logContainer.appendChild(frag)
+    statusEl.textContent = '共 ' + totalCount + ' 条'
+    if (autoScroll.checked) logContainer.scrollTop = logContainer.scrollHeight
+  })
+
+  poll()
+  timer = setInterval(poll, 2000)
+  window.addEventListener('beforeunload', function () { if (timer) clearInterval(timer) })
+</script>
+</body>
+</html>

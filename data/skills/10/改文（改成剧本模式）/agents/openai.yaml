@@ -1,0 +1,4 @@
+interface:
+  display_name: "改文（改成剧本模式）"
+  short_description: "剧情完整、原对白逐字锁定的连续横屏演绎漫改稿"
+  default_prompt: "Use $chang-pian-gai-wen to faithfully translate my novel into a continuous horizontal 演绎漫 script. Preserve every plot event and OS function, and reproduce every line of original dialogue verbatim without rewriting, shortening, expanding, reordering, splitting, merging, or punctuation changes. Split delivery into batches when needed."

@@ -1,0 +1,36 @@
+{
+  "role": "角色卡固定段唯一正本哈希锁；改任何一段都必须先经用户授权，再用 --relock 重锁",
+  "locked_at": "2026-11-05",
+  "authorization": "用户 2026-11-05：“资料站里面不固定，没加光影的和加了光影的都展示出来给学员看；小问题可以修一下；那么我们默认的话这个判断你来”——L2 修订三处，默认改回 L0（Agent 判断），L2 为可选档；此前 11-04 授权见 git 历史",
+  "default_lighting": "templates/角色卡/灯光-L0侧前柔光.md",
+  "optional_lighting": [
+    "templates/角色卡/灯光-L1正面柔光.md",
+    "templates/角色卡/灯光-L2光影质感.md"
+  ],
+  "files": {
+    "templates/角色卡/保持句-质感加工.md": "38fec449a975f6eff19d9c23562a4e7acdf52c6d806311206bf88e05acdc721e",
+    "templates/角色卡/参考图句-图生图.md": "419171c512361126da2c28c82aec7b95139f65ba1caadc7c5fbb4ede34d6f56f",
+    "templates/角色卡/拍摄与背景.md": "241149f76258345d2fa491436b4df17602e0a470752f6aff5965383870f3a243",
+    "templates/角色卡/排版.md": "8aab998a8c852a05f585475479c22762a918faf8cffb35cd8e13f885b85de74f",
+    "templates/角色卡/排版执行.md": "d96859faf5d755bf2ed638534f4b00b659aba8f80ab1f615c397da3a80ef43cb",
+    "templates/角色卡/景深-三格.md": "ecd081bea77119102e5189e39ecb20bd4a664641991a1da88ce6f0c5abc5f15b",
+    "templates/角色卡/景深-胸像.md": "e8c336f9829ba81aa4f41723abdd09d9297e2d19e0045bee7fdc801f226cd3bb",
+    "templates/角色卡/构图-胸像.md": "eaca32462bb4dfe694d2f665140d0f4f247184efb3aa4f127c514037f338ba18",
+    "templates/角色卡/灯光-L0侧前柔光.md": "6369715fd775e2c768006eb4929fc3a02d91a8daeaafaffc9b610ea262cdde1c",
+    "templates/角色卡/灯光-L1正面柔光.md": "31c503f5fb3483663cf2de59a78abdc6f22a06f8d88b5114f85a82e594297240",
+    "templates/角色卡/灯光-L2光影质感.md": "04c79c0cf40d7673805f2cec833f86d8d83b053439c776043f6b45f4d654d8a3",
+    "templates/角色卡/皮肤质感.md": "d3994c48be8b1fbb652d5650ce1df9f7b060ee15f1ed54c4a5c72d49f774ab09",
+    "templates/角色卡/表情.md": "550ce57ff607e784d98d8beaab110b31a5c23e60498ec36eb8b9f8d0e28ede38",
+    "templates/角色卡/质感-写实档.md": "72ff98bae8be7522c9a2cb25dccb02dfcf0cc85b9566ac841ced3753355d9800",
+    "templates/角色卡/质感-美型档.md": "3b8a86b39103555b49e89df059950e0a924ef2d47f92e24ee5593cd47e09cf00",
+    "templates/角色卡/限制-三格.md": "4ae82d78996913d402ccf623a17cf57aed2660b06e9cac1bec1ba416cc54d359",
+    "templates/角色卡/限制-通用.md": "65261f5a889120f28611e1caae84b42ab41e1e2d4ea9839c6a2e27531993b729",
+    "references/美型精修系统提示词.md": "0237f8812f277cacd4b2032041b556e4dde8cb6b6a932308e678ad2814d3bb71"
+  },
+  "consumers": [
+    "core skills/asset-generator/scripts/角色卡拼装.py（唯一拼装入口，运行前核对本锁）",
+    "E:/课程/AI全链路课程/06-第六课/08-学员资料包/lesson06-asset-prompts/SKILL.md",
+    "E:/课程/AI全链路课程/06-第六课/08-学员资料包/lesson06-reference-character/SKILL.md",
+    "E:/引流/免费资料/影核资料站/制作/角色卡排版资料.py、角色质感资料.py（调用拼装器生成资料站页面与下载包）"
+  ]
+}

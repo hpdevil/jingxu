@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "he-dui-zi-mu",
+  "name": "核对字幕",
+  "version": "1.0.2",
+  "entry": "SKILL.md",
+  "distribution": "cloud",
+  "capabilities": [
+    "read",
+    "write"
+  ]
+}

@@ -1,0 +1,11 @@
+services:
+  jingxu:
+    build: .
+    ports:
+      - "8900:8900"
+    environment:
+      JINGXU_HOST: 0.0.0.0
+      JINGXU_PORT: "8900"
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped

@@ -1,0 +1,9 @@
+{
+  "name": "dongge_manju_video",
+  "display_name": "东哥漫剧专用",
+  "version": "1.1.9",
+  "description": "用 dgmanju.cc（东哥漫剧 API）的客户令牌调用视频模型：读取当前分镜的提示词与参考素材（参考图 / 首尾帧 / 参考视频 / 参考音频）创建任务，等待出片后自动下载到分镜目录；素材上限按所选模型自动处理。",
+  "author": "东哥",
+  "type": "video",
+  "api_version": 2
+}

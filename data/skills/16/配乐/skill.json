@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "pei-yue",
+  "name": "配乐",
+  "version": "1.0.0",
+  "entry": "SKILL.md",
+  "distribution": "cloud",
+  "capabilities": [
+    "read",
+    "write"
+  ]
+}

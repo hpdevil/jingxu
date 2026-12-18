@@ -1,0 +1,9 @@
+{
+  "name": "dongge_manju_image",
+  "display_name": "东哥漫剧专用（图片）",
+  "version": "1.0.5",
+  "description": "用 dgmanju.cc（东哥漫剧 API）的客户令牌调用图片模型：填好 API Key 自动从网站拉取模型清单并在每个模型后标出网站价目表价格，可收藏常用模型并置顶；读取当前分镜的提示词与参考图，按所选模型固定的分辨率/比例/张数生成图片，出图后自动保存到分镜目录。",
+  "author": "东哥",
+  "type": "image",
+  "api_version": 2
+}
