@@ -1,6 +1,8 @@
 .venv/
 __pycache__/
 *.pyc
+.DS_Store
 data/jingxu.db
 data/jingxu.db-*
 data/media/
+data/skills.zip

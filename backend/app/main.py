@@ -13,7 +13,7 @@ from app.db import connect
 from app.llm import chat, public_profile, save_profile, test_connection
 from app.prefs import load_prefs, save_pref, tune_hint
 from app.media import (
-    list_renders, public_media, render_batch, render_file,
+    discard_render, list_renders, public_media, render_batch, render_file,
     save_image_profile, save_video_profile, test_channel,
 )
 from app.skills import (
@@ -380,6 +380,16 @@ def get_media(render_id: int):
         except RuntimeError as exc:
             raise HTTPException(404, str(exc)) from exc
     return FileResponse(path)
+
+
+@app.delete("/api/media/{render_id}")
+def remove_media(render_id: int):
+    with _db() as conn:
+        try:
+            discard_render(conn, render_id)
+        except RuntimeError as exc:
+            raise HTTPException(404, str(exc)) from exc
+    return {"ok": True}
 
 
 @app.get("/api/skills")

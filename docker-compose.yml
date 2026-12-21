@@ -1,5 +1,6 @@
 services:
   jingxu:
+    image: jingxu:0.8.0
     build: .
     ports:
       - "8900:8900"

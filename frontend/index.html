@@ -112,6 +112,9 @@
   .shot p { margin: 6px 0 8px; height: 32px; color: var(--muted); font-size: 12px; line-height: 1.35; overflow: hidden; }
   .shot .frame { border-radius: 12px; overflow: hidden; background: var(--soft); }
   .shot img, .shot video { width: 100%; height: 168px; object-fit: cover; display: block; background: var(--soft); }
+  .savebar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 10px; padding: 10px 12px; background: var(--soft); border-radius: 12px; }
+  .savebar p { margin: 0; color: var(--text); font-size: 13px; line-height: 1.45; }
+  .shot .save-one { width: 100%; margin-top: 8px; height: 32px; }
   table { width: 100%; border-collapse: collapse; border-radius: 16px; }
   th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--line); font-size: 14px; vertical-align: top; }
   th { color: var(--muted); font-weight: 500; }
@@ -575,12 +578,13 @@ function shotBits(text) {
 function gallery(items) {
   if (!items.length) return "";
   const ordered = items.slice().reverse();
-  return `<div class="board">${ordered.map((item, index) => {
+  const cards = ordered.map((item, index) => {
     const bits = shotBits(item.excerpt);
     const title = bits.title || (index === 0 ? "主图" : "画面 " + (index + 1));
     const media = item.kind === "video" ? `<video src="${item.url}" controls></video>` : `<img src="${item.url}" alt="" />`;
-    return `<article class="shot"><header><b>${esc(title)}</b>${index === 0 ? "<em>主图</em>" : ""}</header><p>${esc(bits.brief || "这一张已生成")}</p><div class="frame">${media}</div></article>`;
-  }).join("")}</div>`;
+    return `<article class="shot"><header><b>${esc(title)}</b>${index === 0 ? "<em>主图</em>" : ""}</header><p>${esc(bits.brief || "这一张已生成")}</p><div class="frame">${media}</div><button type="button" class="ghost save-one" data-save="${item.id}">保存到本机</button></article>`;
+  }).join("");
+  return `<div class="savebar"><p>画面先暂存在服务器。保存到本机后，服务器上的副本会删除。</p><button type="button" class="ghost" id="save-all">全部保存</button></div><div class="board">${cards}</div>`;
 }
 
 async function openProject(id, focus) {
@@ -671,6 +675,12 @@ async function openProject(id, focus) {
   if (run) run.onclick = () => runNode(run, node.id);
   const render = $("#render");
   if (render) render.onclick = () => renderNode(render, node.id, node.kind === "video" ? "video" : "image");
+  const saveAll = $("#save-all");
+  if (saveAll) saveAll.onclick = () => saveRendersLocal(rendersOf(node.id));
+  app.querySelectorAll("[data-save]").forEach((btn) => btn.onclick = () => {
+    const item = (project.renders || []).find((row) => String(row.id) === btn.dataset.save);
+    if (item) saveRendersLocal([item]);
+  });
   const tuneToggle = $("#tune-toggle");
   if (tuneToggle) tuneToggle.onclick = () => {
     const box = tuneToggle.closest(".tune");
@@ -808,6 +818,54 @@ async function runNode(btn, step) {
     if (btn.isConnected) btn.disabled = false;
   }
 }
+function fileExt(type, kind) {
+  if (type.includes("mp4") || type.includes("video")) return ".mp4";
+  if (type.includes("png")) return ".png";
+  if (type.includes("webp")) return ".webp";
+  if (type.includes("jpeg") || type.includes("jpg")) return ".jpg";
+  return kind === "video" ? ".mp4" : ".png";
+}
+function safeFilePart(text) {
+  return String(text || "").replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 40) || "画面";
+}
+async function saveOneRender(item, index) {
+  const res = await fetch(item.url);
+  if (!res.ok) throw new Error("这份画面已经不在服务器上");
+  const blob = await res.blob();
+  const title = safeFilePart(shotBits(item.excerpt).title || (item.kind === "video" ? "视频" : "图片"));
+  const projectName = safeFilePart(($("#title") && $("#title").value) || (project && project.name) || "作品");
+  const href = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = href;
+  link.download = "云识澄弈-" + projectName + "-" + title + "-" + (index + 1) + fileExt(blob.type, item.kind);
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(href), 60000);
+  await api("/api/media/" + item.id, { method: "DELETE" });
+}
+async function saveRendersLocal(items) {
+  if (!items.length || busy) return;
+  busy = true;
+  app.querySelectorAll("#save-all, [data-save]").forEach((btn) => { btn.disabled = true; });
+  const projectId = project.id;
+  const step = nodeId;
+  let saved = 0;
+  try {
+    for (let index = 0; index < items.length; index++) {
+      await saveOneRender(items[index], index);
+      saved += 1;
+      if (index < items.length - 1) await new Promise((resolve) => setTimeout(resolve, 400));
+    }
+    busy = false;
+    await openProject(projectId, step);
+    setMsg("已保存 " + saved + " 个文件到本机，服务器副本已删除", "ok");
+  } catch (err) {
+    busy = false;
+    await openProject(projectId, step);
+    setMsg((saved ? "已保存 " + saved + " 个。" : "") + err.message, "err");
+  }
+}
 async function renderNode(btn, step, kind) {
   if (busy) return;
   busy = true;
@@ -832,7 +890,7 @@ async function renderNode(btn, step, kind) {
     busy = false;
     await openProject(projectId, step);
     const unit = kind === "video" ? "条" : "张";
-    let note = "已生成 " + data.count + " " + unit;
+    let note = "已生成 " + data.count + " " + unit + "。请保存到本机，保存后服务器不再保留";
     if (data.total > data.limit) note += "，这次最多 " + data.limit + " " + unit + "，后面还有 " + (data.total - data.limit) + " 条";
     if (data.stopped) note += "。" + data.stopped;
     setMsg(note, data.stopped ? "err" : "ok");

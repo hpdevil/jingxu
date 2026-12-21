@@ -136,6 +136,18 @@ def render_file(conn: sqlite3.Connection, render_id: int) -> Path:
     return path
 
 
+def discard_render(conn: sqlite3.Connection, render_id: int) -> None:
+    """用户已把画面保存到自己的电脑后，删掉服务器上的副本。"""
+    row = conn.execute("SELECT path FROM renders WHERE id = ?", (render_id,)).fetchone()
+    if row is None:
+        raise RuntimeError("文件不存在")
+    path = (MEDIA / row["path"]).resolve()
+    if path.is_relative_to(MEDIA.resolve()) and path.is_file():
+        path.unlink()
+    conn.execute("DELETE FROM renders WHERE id = ?", (render_id,))
+    conn.commit()
+
+
 def render_batch(conn: sqlite3.Connection, project_id: int, step: str, kind: str, text: str, tweak: dict | None = None) -> dict:
     units = split_units(text)
     if not units:
